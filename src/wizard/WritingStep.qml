@@ -556,6 +556,7 @@ WizardStepBase {
     }
 
     function onWriteProgress(now, total) {
+        console.log("DEBG: QML WritingStep.onWriteProgress", now, total, Date.now())
         if (root.isWriting) {
             var progress = total > 0 ? (now / total) * 100 : 0
             progressBar.value = progress

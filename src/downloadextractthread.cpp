@@ -22,6 +22,7 @@
 #include <QTemporaryDir>
 #include <QDebug>
 #include <QElapsedTimer>
+#include <QDateTime>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -122,7 +123,9 @@ DownloadExtractThread::~DownloadExtractThread()
     // The async completion callbacks reference the ring buffer, so we must
     // ensure they've all completed before destruction
     if (_file && _file->IsAsyncIOSupported()) {
+        qDebug() << "DEBG: DownloadExtractThread::WaitForPendingWrites() entering" << QDateTime::currentMSecsSinceEpoch();
         _file->WaitForPendingWrites();
+        qDebug() << "DEBG: DownloadExtractThread::WaitForPendingWrites() returned" << QDateTime::currentMSecsSinceEpoch();
     }
     
     // Ring buffer destructors handle memory cleanup
@@ -193,21 +196,25 @@ void DownloadExtractThread::_emitProgressUpdate()
     // Only emit signals if values have changed
     if (currentDlNow != _lastEmittedDlNow || (currentDlTotal > 0 && _lastEmittedDlNow == 0)) {
         _lastEmittedDlNow = currentDlNow;
+        qDebug() << "DEBG: DownloadExtractThread::downloadProgressChanged" << currentDlNow << currentDlTotal << QDateTime::currentMSecsSinceEpoch();
         emit downloadProgressChanged(currentDlNow, currentDlTotal);
     }
     
     if (currentDecompressNow != _lastEmittedDecompressNow) {
         _lastEmittedDecompressNow = currentDecompressNow;
+        qDebug() << "DEBG: DownloadExtractThread::decompressProgressChanged" << currentDecompressNow << writeTotal << QDateTime::currentMSecsSinceEpoch();
         emit decompressProgressChanged(currentDecompressNow, writeTotal);
     }
     
     if (currentWriteNow != _lastEmittedWriteNow) {
         _lastEmittedWriteNow = currentWriteNow;
+        qDebug() << "DEBG: DownloadExtractThread::writeProgressChanged" << currentWriteNow << writeTotal << QDateTime::currentMSecsSinceEpoch();
         emit writeProgressChanged(currentWriteNow, writeTotal);
     }
     
     if (currentVerifyNow != _lastLocalVerifyNow || (currentVerifyTotal > 0 && _lastLocalVerifyNow == 0)) {
         _lastLocalVerifyNow = currentVerifyNow;
+        qDebug() << "DEBG: DownloadExtractThread::verifyProgressChanged" << currentVerifyNow << currentVerifyTotal << QDateTime::currentMSecsSinceEpoch();
         emit verifyProgressChanged(currentVerifyNow, currentVerifyTotal);
     }
 }
@@ -398,7 +405,9 @@ void DownloadExtractThread::extractImageRun()
             if (!writeOk && !_cancelled) {
                 // Wait for pending async writes before cleanup
                 if (_file && _file->IsAsyncIOSupported()) {
+                    qDebug() << "DEBG: DownloadExtractThread (extract): WaitForPendingWrites() entering" << QDateTime::currentMSecsSinceEpoch();
                     _file->WaitForPendingWrites();
+                    qDebug() << "DEBG: DownloadExtractThread (extract): WaitForPendingWrites() returned" << QDateTime::currentMSecsSinceEpoch();
                 }
                 _onWriteError();
                 archive_read_free(a);
@@ -413,7 +422,9 @@ void DownloadExtractThread::extractImageRun()
         // Wait for pending async writes before cleanup
         // Their callbacks reference the ring buffer, so we must wait
         if (_file && _file->IsAsyncIOSupported()) {
+            qDebug() << "DEBG: DownloadExtractThread (exception): WaitForPendingWrites() entering" << QDateTime::currentMSecsSinceEpoch();
             _file->WaitForPendingWrites();
+            qDebug() << "DEBG: DownloadExtractThread (exception): WaitForPendingWrites() returned" << QDateTime::currentMSecsSinceEpoch();
         }
         
         if (!_cancelled)
@@ -678,7 +689,9 @@ void DownloadExtractThread::extractMultiFileRun()
     
     // 3. Force filesystem sync to ensure all writes are committed
 #ifdef Q_OS_LINUX
+    qDebug() << "DEBG: calling sync()" << QDateTime::currentMSecsSinceEpoch();
     sync(); // Force all cached writes to be flushed to disk
+    qDebug() << "DEBG: sync() returned" << QDateTime::currentMSecsSinceEpoch();
     qDebug() << "Filesystem sync completed";
 #endif
 

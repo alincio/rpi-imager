@@ -38,6 +38,7 @@
 #include <QTextStream>
 #include <QProcess>
 #include <QRegularExpression>
+#include <QDateTime>
 #include <QStandardPaths>
 #include <QStorageInfo>
 #include <QTimeZone>

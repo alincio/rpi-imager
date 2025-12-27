@@ -31,6 +31,7 @@
 #include <QtNetwork/QNetworkProxy>
 #include <QTextStream>
 #include <QRegularExpression>
+#include <QDateTime>
 
 #ifdef Q_OS_WIN
 #include <windows.h>
@@ -519,10 +520,14 @@ bool DownloadThread::_openAndPrepareDevice()
                 return rpi_imager::FileError::kSeekError;
             if (file->WriteSequential(bufferData, emptyMBSize) != rpi_imager::FileError::kSuccess)
                 return rpi_imager::FileError::kWriteError;
+            qDebug() << "DEBG: MBR lastMB: calling Flush()" << QDateTime::currentMSecsSinceEpoch();
             if (file->Flush() != rpi_imager::FileError::kSuccess)
                 return rpi_imager::FileError::kFlushError;
+            qDebug() << "DEBG: MBR lastMB: Flush() done" << QDateTime::currentMSecsSinceEpoch();
+            qDebug() << "DEBG: MBR lastMB: calling ForceSync()" << QDateTime::currentMSecsSinceEpoch();
             if (file->ForceSync() != rpi_imager::FileError::kSuccess)
                 return rpi_imager::FileError::kSyncError;
+            qDebug() << "DEBG: MBR lastMB: ForceSync() done" << QDateTime::currentMSecsSinceEpoch();
             return rpi_imager::FileError::kSuccess;
         }, lastMBResult, kCounterfeitDetectionTimeoutSeconds);
         
@@ -1012,6 +1017,7 @@ size_t DownloadThread::_writeFile(const char *buf, size_t len, WriteCompleteCall
                 // Update progress when write actually completes (not when queued)
                 if (result == rpi_imager::FileError::kSuccess) {
                     quint64 newTotal = bytesWrittenPtr->fetch_add(written) + written;
+                    qDebug() << "DEBG: Async write callback (zero-copy) emitting asyncWriteProgress" << newTotal << totalBytes << QDateTime::currentMSecsSinceEpoch();
                     // Emit progress signal - thread-safe via queued connection to main thread
                     emit self->asyncWriteProgress(newTotal, totalBytes);
                 }
@@ -1061,6 +1067,8 @@ size_t DownloadThread::_writeFile(const char *buf, size_t len, WriteCompleteCall
                     // Update progress when write actually completes (not when queued)
                     if (result == rpi_imager::FileError::kSuccess) {
                         quint64 newTotal = bytesWrittenPtr->fetch_add(written) + written;
+                        qDebug() << "DEBG: Async write callback (copy) emitting asyncWriteProgress" << newTotal << totalBytes << QDateTime::currentMSecsSinceEpoch();
+                        qDebug() << "DEBG: Async write callback (zero-copy) emitting asyncWriteProgress" << newTotal << totalBytes << QDateTime::currentMSecsSinceEpoch();
                         // Emit progress signal - thread-safe via queued connection to main thread
                         emit self->asyncWriteProgress(newTotal, totalBytes);
                     }
@@ -1359,7 +1367,9 @@ void DownloadThread::_writeComplete()
         asyncWaitTimer.start();
         int pendingBefore = _file->GetPendingWriteCount();
         
+        qDebug() << "DEBG: DownloadThread::WaitForPendingWrites() entering" << QDateTime::currentMSecsSinceEpoch();
         rpi_imager::FileError asyncResult = _file->WaitForPendingWrites();
+        qDebug() << "DEBG: DownloadThread::WaitForPendingWrites() returned" << static_cast<int>(asyncResult) << QDateTime::currentMSecsSinceEpoch();
         
         quint32 asyncWaitMs = static_cast<quint32>(asyncWaitTimer.elapsed());
         qDebug() << "Async I/O drain:" << pendingBefore << "pending writes completed in" << asyncWaitMs << "ms";

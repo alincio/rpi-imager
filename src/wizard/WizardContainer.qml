@@ -1444,6 +1444,7 @@ Item {
     }
     
     function onWriteProgress(now, total) {
+        console.log("DEBG: QML WizardContainer.onWriteProgress", now, total, Date.now())
         // Forward to the WritingStep if currently active
         if (currentStep === stepWriting && wizardStack.currentItem) {
             wizardStack.currentItem.onWriteProgress(now, total)
